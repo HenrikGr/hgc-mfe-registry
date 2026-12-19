@@ -1,0 +1,163 @@
+name: Controlled Registry Update
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Registry operation
+        required: true
+        type: choice
+        options:
+          - register
+          - activate
+          - rollback
+          - set-fallback
+          - clear-fallback
+          - upsert-application
+          - remove-application
+          - upsert-contribution
+          - remove-contribution
+          - move-contribution
+      remote_key:
+        required: false
+        type: string
+      federation_name:
+        required: false
+        type: string
+      version:
+        required: false
+        type: string
+      manifest_url:
+        required: false
+        type: string
+      fallback_mode:
+        required: false
+        type: choice
+        options:
+          - retain
+          - clear
+          - select
+      fallback_version:
+        required: false
+        type: string
+      fallback_manifest_url:
+        required: false
+        type: string
+      application_id:
+        required: false
+        type: string
+      application_remote_key:
+        required: false
+        type: string
+      application_label:
+        required: false
+        type: string
+      navigation_order:
+        required: false
+        type: string
+      access_policy_id:
+        required: false
+        type: string
+      contribution_id:
+        required: false
+        type: string
+      slot_id:
+        required: false
+        type: string
+      exposed_module:
+        required: false
+        type: string
+      contribution_order:
+        required: false
+        type: string
+      position:
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: hgc-mfe-registry-updates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm install --global npm@11.19.1
+      - run: test "$(node --version)" = "v24.22.0" && test "$(npm --version)" = "11.19.1"
+      - run: npm ci
+      - run: npm test
+      - name: Apply Registry operation
+        env:
+          GH_OPERATION: ${{ inputs.operation }}
+          GH_REMOTE_KEY: ${{ inputs.remote_key }}
+          GH_FEDERATION_NAME: ${{ inputs.federation_name }}
+          GH_VERSION: ${{ inputs.version }}
+          GH_MANIFEST_URL: ${{ inputs.manifest_url }}
+          GH_FALLBACK_MODE: ${{ inputs.fallback_mode }}
+          GH_FALLBACK_VERSION: ${{ inputs.fallback_version }}
+          GH_FALLBACK_MANIFEST_URL: ${{ inputs.fallback_manifest_url }}
+          GH_APPLICATION_ID: ${{ inputs.application_id }}
+          GH_APPLICATION_REMOTE_KEY: ${{ inputs.application_remote_key }}
+          GH_APPLICATION_LABEL: ${{ inputs.application_label }}
+          GH_NAVIGATION_ORDER: ${{ inputs.navigation_order }}
+          GH_ACCESS_POLICY_ID: ${{ inputs.access_policy_id }}
+          GH_CONTRIBUTION_ID: ${{ inputs.contribution_id }}
+          GH_SLOT_ID: ${{ inputs.slot_id }}
+          GH_EXPOSED_MODULE: ${{ inputs.exposed_module }}
+          GH_CONTRIBUTION_ORDER: ${{ inputs.contribution_order }}
+          GH_POSITION: ${{ inputs.position }}
+          GH_EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          git switch -c "registry-update/${{ github.run_id }}-${{ github.run_attempt }}"
+          node scripts/update-registry.mjs \
+            --operation "$GH_OPERATION" \
+            --remote-key "$GH_REMOTE_KEY" \
+            --federation-name "$GH_FEDERATION_NAME" \
+            --version "$GH_VERSION" \
+            --manifest-url "$GH_MANIFEST_URL" \
+            --fallback-mode "$GH_FALLBACK_MODE" \
+            --fallback-version "$GH_FALLBACK_VERSION" \
+            --fallback-manifest-url "$GH_FALLBACK_MANIFEST_URL" \
+            --application-id "$GH_APPLICATION_ID" \
+            --application-remote-key "$GH_APPLICATION_REMOTE_KEY" \
+            --label "$GH_APPLICATION_LABEL" \
+            --navigation-order "$GH_NAVIGATION_ORDER" \
+            --access-policy-id "$GH_ACCESS_POLICY_ID" \
+            --contribution-id "$GH_CONTRIBUTION_ID" \
+            --slot-id "$GH_SLOT_ID" \
+            --exposed-module "$GH_EXPOSED_MODULE" \
+            --order "$GH_CONTRIBUTION_ORDER" \
+            --position "$GH_POSITION" \
+            --expected-revision "$GH_EXPECTED_REVISION"
+      - name: Validate resulting Registry and referenced manifests
+        run: npm run validate -- --validate-manifest-urls
+      - name: Commit and open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- registry/registry.json; then
+            echo "No Registry change was produced"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add registry/registry.json
+          git diff --cached --check
+          git commit -m "Update HGC MFE Registry: ${{ inputs.operation }}"
+          git push origin "HEAD"
+          gh pr create \
+            --base main \
+            --head "$(git branch --show-current)" \
+            --title "Registry update: ${{ inputs.operation }}" \
+            --body "Controlled HGC MFE Registry update. The complete snapshot and referenced release manifests were validated before PR creation."

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 2,
+  "slotCatalogVersion": 1,
+  "applications": {
+    "fixture-app": {
+      "remoteKey": "fixtureRemote",
+      "navigation": {
+        "label": "Fixture",
+        "order": 100
+      },
+      "accessPolicyId": "public",
+      "contributions": [
+        {
+          "id": "fixture-main",
+          "slotId": "application.main",
+          "exposedModule": "./mount",
+          "type": "remote-mount-v1",
+          "order": 100
+        }
+      ]
+    }
+  },
+  "remotes": {
+    "fixtureRemote": {
+      "federationName": "fixtureRemote",
+      "active": {
+        "version": "2.0.0",
+        "manifestUrl": "https://github.com/HenrikGr/fixture/releases/download/v2.0.0/remote-manifest.json"
+      },
+      "fallback": {
+        "version": "1.0.0",
+        "manifestUrl": "https://github.com/HenrikGr/fixture/releases/download/v1.0.0/remote-manifest.json"
+      }
+    }
+  }
+}

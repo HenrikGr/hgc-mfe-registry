@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hgc:mfe:remote-manifest:v2",
+  "title": "HGC MFE Remote Manifest V2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "remote", "release", "exposes"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "remote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "federationName", "repository"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+        "federationName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
+        "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "tag", "entryFilename", "entryUrl"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "entryFilename": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+\\.js$"
+        },
+        "entryUrl": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "exposes": {
+      "type": "object",
+      "minProperties": 1,
+      "patternProperties": {
+        "^\\./[A-Za-z0-9._/-]+$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "enum": ["module", "remote-mount-v1"] }
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

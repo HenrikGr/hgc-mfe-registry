@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 2,
+  "remote": {
+    "key": "fixtureRemote",
+    "federationName": "fixtureRemote",
+    "repository": "HenrikGr/fixture"
+  },
+  "release": {
+    "version": "2.0.0",
+    "tag": "v2.0.0",
+    "entryFilename": "fixtureRemoteEntry.js",
+    "entryUrl": "https://github.com/HenrikGr/fixture/releases/download/v2.0.0/fixtureRemoteEntry.js"
+  },
+  "exposes": {
+    "./mount": { "kind": "remote-mount-v1" }
+  }
+}
